@@ -1,0 +1,2113 @@
+---
+title: "FIFA Transactions"
+author: "Mariam Abdelnabi"
+date: '2023-03-16'
+output:
+  html_document:
+    df_print: paged
+---
+
+# Presentation:
+- Data cleaning and updates (better methodological approach)
+- results and some interpretations
+- mention as well the moral licensing and substitution analysis, we are holding onto those at the moment until we discuss main analysis
+- why we shouldn't have done what they did
+- discussion points and interpretations (Fatayer and salience of design)
+
+- Media stands of Fatayers: only 1 of 5 highlights in the media stands, but in the wobblers they are 2 and may not necessarily look healthy and welcome additional interpretations
+
+Meeting: 12 pm - 12.45 pm
+
+# Abbreviations
+## Hot items
+CS	Chicken Shawarma						
+FC	Fatayer with Cheese
+FM	Fatayer with Meat
+FS	Fatayer with Spinach
+HD	Hotdog
+BFB Beef Burgers
+
+## Cold items
+CCR	Cold Cut & Cheese Roll
+VR	Veggie Roll		
+VS	Veggie Sticks
+
+## Snacks
+POP	Popcorn 							
+PC	Potato Chips (“Tomato Ketchup” or “French Cheese”)							
+SCVS	Suibian Classic Vanilla Sherbert							
+DCIC	Deluxe Coffee Ice Cream
+CVIC	Classic Vanilla Ice cream							
+APIC	Apple and Pineapple Ice cream							
+ALBIC	Apple Lychee and Blueberry Ice cream							
+LQ	Luqaimat
+ABBIC	Apple, Banana and Blueberry Ice Cream							
+MN	Mixed Nuts
+ABGIC	Apple, Banana and Grape Ice Cream					
+
+## Beverages
+BDW	  Budweiser Zero
+ARW   Arwa Water 500ml
+ARWD  Arwa Delight 500ml
+SMT   Smart Water 500ml
+ORNG  Cappy Juice Orange
+COKE  Coca-Cola 350ml
+COKEZ Coca-Cola Zero 350ml
+FNTA  Fanta Orange 350ml
+SPRT  Sprite 350ml
+TEA   Black Tea
+KARAK Karak Tea
+
+================================================================================
+================================================================================
+
+# Loading Libraries
+```{r,message=FALSE}
+library(tidyverse)
+library(ggplot2)
+library(emmeans)
+library(readxl)
+library(foreign)
+library(MASS)
+library(lme4)
+library(stargazer)
+library(broom)
+library(broom.mixed)
+library(glmmTMB)
+library(pscl)
+library(AER)
+library(patchwork)
+library(reshape2)
+library(jtools)
+library(officer)
+library(devtools)
+library(flextable)
+library(sandwich)
+library(lmtest)
+library(clubSandwich)
+library(writexl)
+library(openxlsx)
+```
+
+# Data Handling
+```{r, warning=FALSE}
+# importing datasets
+AAS_data <- "/Users/mariamabdelnabi/Documents/Work/Nudge Lebanon/FIFA Healthy Food/Transaction data/2024/AAS.xlsx"
+AJS_data <- "/Users/mariamabdelnabi/Documents/Work/Nudge Lebanon/FIFA Healthy Food/Transaction data/2024/AJS.xlsx"
+KIS_data <- "/Users/mariamabdelnabi/Documents/Work/Nudge Lebanon/FIFA Healthy Food/Transaction data/2024/KIS.xlsx"
+stad_data <- "/Users/mariamabdelnabi/Documents/Work/Nudge Lebanon/FIFA Healthy Food/Transaction data/2024/STAD.xlsx"
+
+AAS1 <- read_excel(AAS_data, sheet = "M4")
+AAS2 <- read_excel(AAS_data, sheet = "M9")
+AAS3 <- read_excel(AAS_data, sheet = "M17")
+AAS4 <- read_excel(AAS_data, sheet = "M25")
+AAS5 <- read_excel(AAS_data, sheet = "M33")
+AAS6 <- read_excel(AAS_data, sheet = "M41")
+AAS7 <- read_excel(AAS_data, sheet = "M50")
+
+stad1 <- read_excel(stad_data, sheet = "M7")
+stad2 <- read_excel(stad_data, sheet = "M15")
+stad3 <- read_excel(stad_data, sheet = "M23")
+stad4 <- read_excel(stad_data, sheet = "M31")
+stad5 <- read_excel(stad_data, sheet = "M39")
+stad6 <- read_excel(stad_data, sheet = "M47")
+stad7 <- read_excel(stad_data, sheet = "M54")
+
+AJS1 <- read_excel(AJS_data, sheet = "M5")
+AJS2 <- read_excel(AJS_data, sheet = "M13")
+AJS3 <- read_excel(AJS_data, sheet = "M21")
+AJS4 <- read_excel(AJS_data, sheet = "M29")
+AJS5 <- read_excel(AJS_data, sheet = "M37")
+AJS6 <- read_excel(AJS_data, sheet = "M45")
+AJS7 <- read_excel(AJS_data, sheet = "M53")
+
+KIS1 <- read_excel(KIS_data, sheet = "M3")
+KIS2 <- read_excel(KIS_data, sheet = "M11")
+KIS3 <- read_excel(KIS_data, sheet = "M19")
+KIS4 <- read_excel(KIS_data, sheet = "M27")
+KIS5 <- read_excel(KIS_data, sheet = "M35")
+KIS6 <- read_excel(KIS_data, sheet = "M43")
+KIS7 <- read_excel(KIS_data, sheet = "M49")
+```
+
+```{r}
+# adding matches and spectator attendance
+# for match times, 13:00, 16:00, and 17:00 are considered afternoon whereas 18:00, 19:00, and 22:00 are considered evening
+AAS1 <- AAS1 %>% 
+  mutate(time="22:00",
+         attendance=36905)
+AAS2 <- AAS2 %>% 
+  mutate(time="22:00",
+         attendance=34354)
+AAS3 <- AAS3 %>% 
+  mutate(time="13:00",
+         attendance=30303)
+AAS4 <- AAS4 %>% 
+  mutate(time="13:00",
+         attendance=30303)
+AAS5 <- AAS5 %>% 
+  mutate(time="22:00",
+         attendance=35422)
+AAS6 <- AAS6 %>% 
+  mutate(time="18:00",
+         attendance=36609)
+AAS7 <- AAS7 %>% 
+  mutate(time="22:00",
+         attendance=40106)
+
+stad1 <- stad1 %>% 
+  mutate(time="17:00",
+         attendance=26692)
+stad2 <- stad2 %>% 
+  mutate(time="19:00",
+         attendance=35224)
+stad3 <- stad3 %>% 
+  mutate(time="19:00",
+         attendance=34629)
+stad4 <- stad4 %>% 
+  mutate(time="19:00",
+         attendance=34449)
+stad5 <- stad5 %>% 
+  mutate(time="22:00",
+         attendance=36194)
+stad6 <- stad6 %>% 
+  mutate(time="22:00",
+         attendance=34767)
+stad7 <- stad7 %>% 
+  mutate(time="22:00",
+         attendance=36042)
+
+AJS1 <- AJS1 %>% 
+  mutate(time="22:00",
+         attendance=31914)
+AJS2 <- AJS2 %>% 
+  mutate(time="13:00",
+         attendance=30973)
+AJS3 <- AJS3 %>% 
+  mutate(time="13:00",
+         attendance=35377)
+AJS4 <- AJS4 %>% 
+  mutate(time="13:00",
+         attendance=32097)
+AJS5 <- AJS5 %>% 
+  mutate(time="18:00",
+         attendance=34776)
+AJS6 <- AJS6 %>% 
+  mutate(time="18:00",
+         attendance=37002)
+AJS7 <- AJS7 %>% 
+  mutate(time="18:00",
+         attendance=36448)
+
+KIS1 <- KIS1 %>% 
+  mutate(time="16:00",
+         attendance=38080)
+KIS2 <- KIS2 %>% 
+  mutate(time="16:00",
+         attendance=35686)
+KIS3 <- KIS3 %>% 
+  mutate(time="19:00",
+         attendance=37330)
+KIS4 <- KIS4 %>% 
+  mutate(time="19:00",
+         attendance=37205)
+KIS5 <- KIS5 %>% 
+  mutate(time="18:00",
+         attendance=36666)
+KIS6 <- KIS6 %>% 
+  mutate(time="22:00",
+         attendance=36623)
+KIS7 <- KIS7 %>% 
+  mutate(time="18:00",
+         attendance=38000)
+```
+
+```{r}
+# selecting the variables for the analysis
+KIS1.clean <- KIS1 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+KIS2.clean <- KIS2 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+KIS3.clean <- KIS3 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+KIS4.clean <- KIS4 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+KIS5.clean <- KIS5 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+KIS6.clean <- KIS6 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+KIS7.clean <- KIS7 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+
+AJS1.clean <- AJS1 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+AJS2.clean <- AJS2 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+AJS3.clean <- AJS3 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+AJS4.clean <- AJS4 %>%
+dplyr::select(Concession, ID:VS, Time:attendance)
+AJS5.clean <- AJS5 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+AJS6.clean <- AJS6 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+AJS7.clean <- AJS7 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+
+AAS1.clean <- AAS1 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+AAS2.clean <- AAS2 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+AAS3.clean <- AAS3 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+AAS4.clean <- AAS4 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+AAS5.clean <- AAS5 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+AAS6.clean <- AAS6 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+AAS7.clean <- AAS7 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+
+stad1.clean <- stad1 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+stad2.clean <- stad2 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+stad3.clean <- stad3 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+stad4.clean <- stad4 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+stad5.clean <- stad5 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+stad6.clean <- stad6 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+stad7.clean <- stad7 %>%
+  dplyr::select(Concession, ID:VS, Time:attendance)
+```
+
+```{r}
+# compiling datasets of different stadia into one dataset
+KIS.clean <- rbind(KIS1.clean,KIS2.clean,KIS3.clean,KIS4.clean,KIS5.clean,KIS6.clean,KIS7.clean)
+AAS.clean <- rbind(AAS1.clean,AAS2.clean,AAS3.clean,AAS4.clean,AAS5.clean,AAS6.clean,AAS7.clean)
+AJS.clean <- rbind(AJS1.clean,AJS2.clean,AJS3.clean,AJS4.clean,AJS5.clean,AJS6.clean,AJS7.clean)
+stad.clean <- rbind(stad1.clean,stad2.clean,stad3.clean,stad4.clean,stad5.clean,stad6.clean,stad7.clean)
+```
+
+```{r}
+# cleaning up the dataset
+AAS.drop <- c("314E_AAS", "315E_AAS", "320S_AAS", "321S_AAS", "328N_AAS", "329N_AAS")
+AAS.clean <- AAS.clean %>%
+  filter(!Concession %in% AAS.drop) #dropping beverages-only stands in AAS
+
+stad.drop <- c("438N_STAD", "435N_STAD", "424S_STAD", "421S_STAD")
+stad.clean <- stad.clean %>%
+  filter(!Concession %in% stad.drop) #dropping beverages-only stands in stad 974
+
+AJS.clean <- AJS.clean[!(is.na(AJS.clean$BFB) & 
+                         is.na(AJS.clean$HD) & 
+                         is.na(AJS.clean$CS) & 
+                         is.na(AJS.clean$FC) & 
+                         is.na(AJS.clean$FM) & 
+                         is.na(AJS.clean$FS) & 
+                         is.na(AJS.clean$CCR) & 
+                         is.na(AJS.clean$VR) & 
+                         is.na(AJS.clean$VS)), ] #checking which are the beverages-only stands in AJS and dropping them
+
+KIS.clean <- KIS.clean[!(is.na(KIS.clean$BFB) & 
+                         is.na(KIS.clean$HD) & 
+                         is.na(KIS.clean$CS) & 
+                         is.na(KIS.clean$FC) & 
+                         is.na(KIS.clean$FM) & 
+                         is.na(KIS.clean$FS) & 
+                         is.na(KIS.clean$CCR) & 
+                         is.na(KIS.clean$VR) & 
+                         is.na(KIS.clean$VS)), ] #checking which are the beverages-only stands in KIS and dropping them
+```
+
+```{r}
+# identifying the 2 different treatments
+stadia <- rbind(AAS.clean,AJS.clean,KIS.clean,stad.clean)
+stadia <- stadia %>%
+  mutate(group = if_else(group == "treatment", "T1", group)) #T1 for menu-highlights treatment
+
+T2.stands <- c("001E_AAS", "002E_AAS", "003E_AAS", "004S_AAS", "005W_AAS", 
+                     "006W_AAS", "007N_AAS", "312E_AAS", "313E_AAS", "316E_AAS", 
+                     "317E_AAS", "318S_AAS", "319S_AAS", "330N_AAS", "331N_AAS", 
+                     "322W_AAS", "323W_AAS", "324W_AAS", "325W_AAS", "326W_AAS", 
+                     "327W_AAS", "101E_STAD", "102E_STAD", "103S_STAD", "104S_STAD", 
+               "105S_STAD", "106S_STAD", "107W_STAD", "108W_STAD", 
+               "109N_STAD", "110N_STAD", "111N_STAD", "112N_STAD", 
+               "313S_STAD", "314N_STAD", "415E_STAD", "416E_STAD", 
+               "417E_STAD", "418E_STAD", "419E_STAD", "420E_STAD", 
+               "422S_STAD", "423S_STAD", "425S_STAD", "426S_STAD", 
+               "427W_STAD", "428W_STAD", "429W_STAD", 
+               "430W_STAD", "431W_STAD", "432W_STAD", 
+               "433N_STAD", "434N_STAD", "436N_STAD", 
+               "437N_STAD")
+
+stadia <- stadia %>%
+  mutate(group = if_else(Concession %in% T2.stands, "T2", group)) #T2 for combined treatment
+```
+
+```{r}
+# replacing NAs with zeros
+stadia$BFB <- replace(stadia$BFB, is.na(stadia$BFB), 0)
+stadia$CS <- replace(stadia$CS, is.na(stadia$CS), 0)
+stadia$FC <- replace(stadia$FC, is.na(stadia$FC), 0)
+stadia$FM <- replace(stadia$FM, is.na(stadia$FM), 0)
+stadia$FS <- replace(stadia$FS, is.na(stadia$FS), 0)
+stadia$HD <- replace(stadia$HD, is.na(stadia$HD), 0)
+stadia$VR <- replace(stadia$VR, is.na(stadia$VR), 0)
+stadia$VS <- replace(stadia$VS, is.na(stadia$VS), 0)
+stadia$CCR <- replace(stadia$CCR, is.na(stadia$CCR), 0)
+
+stadia$ABBIC <- replace(stadia$ABBIC, is.na(stadia$ABBIC), 0)
+stadia$ABGIC <- replace(stadia$ABGIC, is.na(stadia$ABGIC), 0)
+stadia$ALBIC <- replace(stadia$ALBIC, is.na(stadia$ALBIC), 0)
+stadia$APIC <- replace(stadia$APIC, is.na(stadia$APIC), 0)
+stadia$CVIC <- replace(stadia$CVIC, is.na(stadia$CVIC), 0)
+stadia$DCIC <- replace(stadia$DCIC, is.na(stadia$DCIC), 0)
+stadia$SCVS <- replace(stadia$SCVS, is.na(stadia$SCVS), 0)
+
+stadia$LQ <- replace(stadia$LQ, is.na(stadia$LQ), 0)
+stadia$MN <- replace(stadia$MN, is.na(stadia$MN), 0)
+stadia$PC <- replace(stadia$PC, is.na(stadia$PC), 0)
+stadia$POP <- replace(stadia$POP, is.na(stadia$POP), 0)
+
+stadia$ARW <- replace(stadia$ARW, is.na(stadia$ARW), 0)
+stadia$ARWD <- replace(stadia$ARWD, is.na(stadia$ARWD), 0)
+stadia$SMT <- replace(stadia$SMT, is.na(stadia$SMT), 0)
+stadia$ORNG <- replace(stadia$ORNG, is.na(stadia$ORNG), 0)
+stadia$BDW <- replace(stadia$BDW, is.na(stadia$BDW), 0)
+stadia$COKE <- replace(stadia$COKE, is.na(stadia$COKE), 0)
+stadia$COKEZ <- replace(stadia$COKEZ, is.na(stadia$COKEZ), 0)
+stadia$FNTA <- replace(stadia$FNTA, is.na(stadia$FNTA), 0)
+stadia$SPRT <- replace(stadia$SPRT, is.na(stadia$SPRT), 0)
+stadia$TEA <- replace(stadia$TEA, is.na(stadia$TEA), 0)
+stadia$KARAK <- replace(stadia$KARAK, is.na(stadia$KARAK), 0)
+```
+
+```{r}
+stadia <- stadia %>%
+  mutate(
+    stadium = as.factor(stadium),
+    group = as.factor(group),
+    match = as.factor(match),
+    Concession = as.factor(Concession),
+    ID = as.factor(ID),
+    stadium = as.factor(stadium),
+    match.time.grouped =
+      ifelse(time == "13:00" | time == "16:00" | time == "17:00", "afternoon", "evening"),
+    match.time.grouped = as.factor(match.time.grouped),
+    match.time = as.factor(time),
+    # Extracting hour as integer
+    match.hour = as.integer(substring(as.character(match.time), 1, 2)),  # Converts "HH:MM" to "HH"
+    trans.hour = hour(Time),  # Extracts hour from Time assuming it's already a time/date object
+    trans.hour = if_else(trans.hour == 0, 24, trans.hour),  # Adjust 0 to 24
+    # Calculate the hour difference accounting for day wrap-around
+    diff.time = trans.hour - match.hour,
+    diff.time = if_else(diff.time <= -12, diff.time + 24,
+                        if_else(diff.time > 12, diff.time - 24, diff.time))
+  )
+
+stadia <- stadia %>% 
+  mutate(diff.pur = ifelse(diff.time>0,"post","pre"),
+         diff.pur = factor(diff.pur,levels=c("pre","post")))
+
+# adding price variable
+stadia <- stadia %>% 
+  mutate(amount.paid = FM * 15 + VS * 17 + VR * 25 + FC * 15 + CS * 30 + HD * 25 + BFB * 40 + CCR * 45)
+```
+
+```{r}
+# create variable called Ice Cream
+stadia <- stadia %>%
+  mutate(IC = rowSums(across(c(ABBIC, ABGIC, ALBIC, APIC, CVIC, DCIC, SCVS))))
+
+# deleting negative counts
+stadia <- stadia %>%
+  filter(FM >= 0 & FS >= 0 & VR >= 0 & VS >= 0 & BFB >= 0 & CS >= 0 & FC >= 0 & HD >= 0 & SCVS >= 0 & MN >= 0 & POP >= 0)
+```
+
+```{r}
+# combining healthy cold items
+stadia <- stadia %>%
+  mutate(healthy.cold = rowSums(across(c(VS,VR))))
+```
+
+```{r}
+stadia %>%
+  group_by(group) %>% 
+  summarise(n=n())
+
+stadia %>%
+  group_by(group) %>%
+  summarise(Count = n_distinct(Concession))
+```
+
+```{r}
+agg.stadia <- stadia %>%
+  group_by(Concession) %>%
+    summarise(
+    stadium = first(stadium), # assume stadium is the same for all entries within a Concession
+    group = first(group),
+    match = first(match),   
+    FM = sum(FM),
+    FS = sum(FS),
+    VR = sum(VR),
+    VS = sum(VS),
+    healthy.cold = sum(healthy.cold),
+    BFB = sum(BFB),
+    HD = sum(HD),
+    CS = sum(CS),
+    FC = sum(FC),
+    POP = sum(POP),
+    MN = sum(MN),
+    PC = sum(PC),
+    IC = sum(IC),
+    LQ = sum(LQ),
+    ARW = sum(ARW),
+    ARWD = sum(ARWD),
+    SMT = sum(SMT),
+    ORNG = sum(ORNG),
+    BDW = sum(BDW),
+    COKE = sum(COKE),
+    COKEZ = sum(COKEZ),
+    FNTA = sum(FNTA),
+    SPRT = sum(SPRT),
+    TEA = sum(TEA),
+    KARAK = sum(KARAK),
+    attendance = first(attendance),
+    med.time = median(trans.hour.num),
+    sum.amount.paid = sum(amount.paid),
+    n.trans = n(),  # Count of transactions per group
+    avg.amount.paid = sum.amount.paid / n.trans,  # Average calculation
+    .groups = 'drop'  # Drop grouping structure after summarisation
+  )
+
+agg.stadia <- agg.stadia %>% 
+  mutate(Concession = as.factor(Concession))
+```
+
+```{r}
+agg.stadia %>%
+  group_by(stadium) %>% 
+  summarise(n=n())
+```
+
+```{r}
+sum(agg.stadia$BFB == 0 & 
+                  agg.stadia$HD == 0 & 
+                  agg.stadia$CS == 0 & 
+                  agg.stadia$FC == 0 & 
+                  agg.stadia$FM == 0 & 
+                  agg.stadia$FS == 0 & 
+                  agg.stadia$CCR == 0 & 
+                  agg.stadia$VR == 0 & 
+                  agg.stadia$VS == 0, 
+                  na.rm = TRUE) #double-checking that non of the concessions are beverages-only
+```
+
+================================================================================
+================================================================================
+
+# Visualizations
+## Healthy Items
+```{r}
+ggplot(stadia, aes(x = trans.hour, y = FM)) +
+  geom_histogram(stat = "identity", binwidth = 1) +
+  facet_wrap(~group) +
+  labs(title = "Histogram of Financial Transactions Over Time",
+       x = "Hour of Transaction",
+       y = "Amount of Transactions") +
+  theme_minimal()
+```
+
+```{r}
+# Transaction level
+p1 <- ggplot(stadia, aes(FM, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Fatayer Meat") +
+  guides(fill = FALSE)  
+
+p2 <- ggplot(stadia, aes(FS, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Fatayer Spinach") +
+  guides(fill = FALSE)  
+
+p3 <- ggplot(stadia, aes(VR, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Veggie Rolls") +
+  guides(fill = FALSE)  
+
+p4 <- ggplot(stadia, aes(VS, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Veggie Sticks") +
+  guides(fill = FALSE)  
+
+combined_p <- p1 + p2 + p3 + p4 +
+  plot_layout(ncol = 2, nrow = 2) + 
+  plot_annotation(title = "Distribution of Sales of Promoted Items by Group at the Concession Level",
+                  tag_levels = 'A') + 
+  plot_annotation(tag_levels = 'A') & 
+  theme(legend.position = "bottom")  # Control where to place the legend
+
+combined_p
+```
+
+```{r}
+# Aggregate level
+agg.p1 <- ggplot(agg.stadia, aes(FM, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Fatayer Meat") +
+  guides(fill = FALSE)  
+
+agg.p2 <- ggplot(agg.stadia, aes(FS, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Fatayer Spinach") +
+  guides(fill = FALSE)  
+
+agg.p3 <- ggplot(agg.stadia, aes(VR, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Veggie Rolls") +
+  guides(fill = FALSE)  
+
+agg.p4 <- ggplot(agg.stadia, aes(VS, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Veggie Sticks") +
+  guides(fill = FALSE)  
+
+combined_agg.p <- agg.p1 + agg.p2 + agg.p3 + agg.p4 +
+  plot_layout(ncol = 2, nrow = 2) + 
+  plot_annotation(title = "Distribution of Sales of Promoted Items by Group at the Aggregate Level",
+                  tag_levels = 'A') + 
+  plot_annotation(tag_levels = 'A') & 
+  theme(legend.position = "bottom")  # Control where to place the legend
+
+combined_agg.p
+```
+
+## Unhealthy Items
+```{r}
+# Transaction level
+un.p1 <- ggplot(stadia, aes(BFB, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Beef Burgers") +
+  guides(fill = FALSE)  
+
+un.p2 <- ggplot(stadia, aes(CS, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Chicken Shawarma") +
+  guides(fill = FALSE)  
+
+un.p3 <- ggplot(stadia, aes(FC, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Fatayer Cheese") +
+  guides(fill = FALSE)  
+
+un.p4 <- ggplot(stadia, aes(HD, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Hotdogs") +
+  guides(fill = FALSE)  
+
+combined_unp <- un.p1 + un.p2 + un.p3 + un.p4 +
+  plot_layout(ncol = 2, nrow = 2) + 
+  plot_annotation(title = "Distribution of Sales of Unhealthy Items by Group at the Concession Level",
+                  tag_levels = 'A') + 
+  plot_annotation(tag_levels = 'A') & 
+  theme(legend.position = "bottom")  # Control where to place the legend
+
+combined_unp
+```
+
+```{r}
+# Aggregate level
+agg.unp1 <- ggplot(agg.stadia, aes(BFB, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Beef Burgers") +
+  guides(fill = FALSE)  
+
+agg.unp2 <- ggplot(agg.stadia, aes(CS, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Chicken Shawarma") +
+  guides(fill = FALSE)  
+
+agg.unp3 <- ggplot(agg.stadia, aes(FC, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Fatayer Cheese") +
+  guides(fill = FALSE)  
+
+agg.unp4 <- ggplot(agg.stadia, aes(HD, fill = group)) +
+  geom_histogram(binwidth = 1) +
+  facet_grid(group ~ ., margins = TRUE, scales = "free") +
+  xlab("Hotdogs") +
+  guides(fill = FALSE)  
+
+combined_agg.unp <- agg.unp1 + agg.unp2 + agg.unp3 + agg.unp4 +
+  plot_layout(ncol = 2, nrow = 2) + 
+  plot_annotation(title = "Distribution of Sales of Unhealthy Items by Group at the Aggregate Level",
+                  tag_levels = 'A') + 
+  plot_annotation(tag_levels = 'A') & 
+  theme(legend.position = "bottom")  # Control where to place the legend
+
+combined_agg.unp
+```
+
+================================================================================
+================================================================================
+
+# Descriptive Statistics
+## General Descriptives
+```{r}
+stadia %>%
+  group_by(stadium) %>%
+  summarise(
+    Total_Matches = n_distinct(match),
+    Total_Attendance = sum(attendance, na.rm = TRUE),
+    Average_Attendance = mean(attendance, na.rm = TRUE)
+  ) %>%
+  ungroup() %>%
+  summarise(
+    Total_Matches = sum(Total_Matches),
+    Total_Attendance = sum(Total_Attendance),
+    Average_Attendance = mean(Average_Attendance)
+  )
+
+stadia %>%
+  group_by(stadium) %>%
+  summarise(
+    Total_Transactions = n(),  # Assuming each row represents a transaction
+    Average_Transactions_Per_Match = mean(n()/n_distinct(match))
+  ) %>%
+  ungroup() %>%
+  summarise(
+    Total_Transactions = sum(Total_Transactions),
+    Average_Transactions_Per_Match = mean(Average_Transactions_Per_Match)
+  )
+```
+
+## By Group
+```{r}
+stadia %>%
+  group_by(group) %>%
+  summarise(
+    Average_Attendance = mean(attendance, na.rm = TRUE)
+  )
+
+stadia %>%
+  group_by(group) %>%
+  summarise(
+    FM.sales = sum(FM, na.rm = TRUE),  # Assuming Meat Fatayer is a column
+    VR.sales = sum(VR, na.rm = TRUE),
+    VS.sales = sum(VS, na.rm = TRUE)
+  )
+```
+
+## By Stadium
+```{r}
+stadia %>%
+  group_by(stadium) %>%
+  summarise(
+    Number_of_Matches = n_distinct(match),
+    Average_Attendance_Per_Match = mean(attendance, na.rm = TRUE)
+  )
+
+stadia %>%
+  group_by(stadium) %>%
+  summarise(
+    FM.sales = sum(FM, na.rm = TRUE),
+    VR.sales = sum(VR, na.rm = TRUE),
+    VS.sales = sum(VS, na.rm = TRUE)
+  )
+```
+
+```{r}
+stadia %>% 
+  group_by(group) %>% 
+  summarize(mean(FM), sd(FM), mean(VS), sd(FM), mean(VR), sd(VR), mean(healthy.cold), sd(healthy.cold))
+```
+
+
+================================================================================
+================================================================================
+
+# Main Analysis
+## Healthy Items
+```{r}
+FM_mean <- mean(stadia$FM)
+FM_variance <- var(stadia$FM)
+theta_calculated <- (FM_mean^2) / (FM_variance - FM_mean)
+theta_calculated
+```
+
+```{r}
+VR_mean <- mean(stadia$VR)
+VR_variance <- var(stadia$VR)
+theta_calculated <- (VR_mean^2) / (VR_variance - VR_mean)
+theta_calculated
+```
+
+```{r}
+VS_mean <- mean(stadia$VS)
+VS_variance <- var(stadia$VS)
+theta_calculated <- (VS_mean^2) / (VS_variance - VS_mean)
+theta_calculated
+```
+
+```{r}
+cold_mean <- mean(stadia$healthy.cold)
+cold_variance <- var(stadia$healthy.cold)
+theta_calculated <- (cold_mean^2) / (cold_variance - cold_mean)
+theta_calculated
+```
+
+```{r}
+FC_mean <- mean(stadia$FC)
+FC_variance <- var(stadia$FC)
+theta_calculated <- (FC_mean^2) / (FC_variance - FC_mean)
+theta_calculated
+```
+
+
+================================================================================
+================================================================================
+
+# Regression Models
+## Full Models: current results include amount paid (price) and transaction hour as multinomial with 12 pm as reference level
+```{r, warning=FALSE}
+stadia <- stadia %>% 
+  mutate(trans.hour=as.factor(trans.hour))
+stadia$trans.hour <- relevel(stadia$trans.hour, ref = "12")
+
+model1.full <- glmer(FM ~ group + trans.hour + amount.paid + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia,family=negative.binomial(theta=0.1573045))
+
+model2.full <- glmer(VR ~ group + trans.hour + amount.paid + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia,family=negative.binomial(theta=0.02799419))
+
+model3.full <- glmer(VS ~ group + trans.hour + amount.paid + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia,family=negative.binomial(theta=0.01049737))
+
+model.cold.full <- glmer(healthy.cold ~ group + trans.hour + amount.paid + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia,family=negative.binomial(theta=0.03269997))
+
+stargazer(model3.full,model2.full,model.cold.full,model1.full,title="Results", align=TRUE,type="text",ci=TRUE)
+
+summary_table1 <- summ(model3.full, 
+                      confint = TRUE,  # Show confidence intervals
+                      digits = 3)      # Number of decimal places
+
+summary_table2 <- summ(model2.full, 
+                      confint = TRUE,  # Show confidence intervals
+                      digits = 3)      # Number of decimal places
+
+summary_table3 <- summ(model.cold.full, 
+                      confint = TRUE,  # Show confidence intervals
+                      digits = 3)      # Number of decimal places
+
+summary_table4 <- summ(model1.full, 
+                      confint = TRUE,  # Show confidence intervals
+                      digits = 3)      # Number of decimal places
+
+
+coef_names <- c("Combined Intervention" = "groupT2","Menu-highlights" = "groupT1", "1 am" = "trans.hour1","8 am" = "trans.hour8","9 am" = "trans.hour9","10 am" = "trans.hour10","11 am" = "trans.hour11","1 pm" = "trans.hour13","2 pm" = "trans.hour14","3 pm" = "trans.hour15","4 pm" = "trans.hour16","5 pm" = "trans.hour17","6 pm" = "trans.hour18","7 pm" = "trans.hour19","8 pm" = "trans.hour20","9 pm" = "trans.hour21","10 pm" = "trans.hour22","11 pm" = "trans.hour23","12 am" = "trans.hour24","Amount" = "amount.paid","Public Attendance per 1000" = "I(attendance/1000)", "Constant" = "(Intercept)")
+tables.sales <- export_summs(summary_table1, summary_table2, summary_table3, summary_table4, robust = "HC3", coefs = coef_names, results = 'asis')
+
+summary_text <- capture.output(tables.sales)
+writeLines(summary_text, "full model.txt")
+```
+
+```{r,warning=FALSE}
+# Create a list to store model results for each seed
+results_list <- list()
+
+# Loop over different seeds
+for (i in 1:5) {
+  set.seed(i)  # Set the seed
+  
+  # Run the models with the current seed
+  model1.full <- glmer(FM ~ group + time + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia, family = negative.binomial(theta = 0.1573045))
+  model2.full <- glmer(VR ~ group + time + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia, family = negative.binomial(theta = 0.02799419))
+  model3.full <- glmer(VS ~ group + time + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia, family = negative.binomial(theta = 0.01049737))
+  model.cold.full <- glmer(healthy.cold ~ group + time + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia, family = negative.binomial(theta = 0.03269997))
+  
+  # Store the models in the results list for the current seed
+  results_list[[i]] <- list(model1.full, model2.full, model3.full, model.cold.full)
+}
+
+all_tidy_results <- data.frame()
+
+# Loop through all seeds and models to collect results
+for (seed in 1:length(results_list)) {
+  for (model_index in 1:length(results_list[[seed]])) {
+    model_name <- paste("Model", model_index, "Seed", seed)
+    model_results <- tidy(results_list[[seed]][[model_index]], effects = "fixed", conf.int = TRUE)
+    model_results$Model <- model_name  # Add a column for the model name
+    model_results$Seed <- seed  # Add a column for the seed
+    
+    # Bind the results to the main data frame
+    all_tidy_results <- rbind(all_tidy_results, model_results)
+  }
+}
+write.xlsx(all_tidy_results, "Model_Results.xlsx")
+```
+
+```{r, warning=FALSE}
+model1.full.other <- glmer(FM ~ group + time.grouped + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia,family=negative.binomial(theta=0.1573045))
+
+model2.full.other <- glmer(VR ~ group + time.grouped + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia,family=negative.binomial(theta=0.02799419))
+
+model3.full.other <- glmer(VS ~ group + time.grouped + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia,family=negative.binomial(theta=0.01049737))
+
+model.cold.full.other <- glmer(healthy.cold ~ group + time.grouped + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia,family=negative.binomial(theta=0.03269997))
+
+stargazer(model1.full.other,title="Results", align=TRUE,type="text",ci=TRUE)
+
+summary_table1 <- summ(model3.full.other, 
+                      confint = TRUE,  # Show confidence intervals
+                      digits = 3)      # Number of decimal places
+
+summary_table2 <- summ(model2.full.other, 
+                      confint = TRUE,  # Show confidence intervals
+                      digits = 3)      # Number of decimal places
+
+summary_table3 <- summ(model.cold.full.other, 
+                      confint = TRUE,  # Show confidence intervals
+                      digits = 3)      # Number of decimal places
+
+summary_table4 <- summ(model1.full.other, 
+                      confint = TRUE,  # Show confidence intervals
+                      digits = 3)      # Number of decimal places
+
+
+coef_names <- c("Combined Intervention" = "groupT2","Menu-highlights" = "groupT1", "Evening Match" = "time.groupedevening","Public Attendance per 1000" = "I(attendance/1000)", "Constant" = "(Intercept)")
+tables.sales <- export_summs(summary_table1, summary_table2, summary_table3, summary_table4, robust = "HC3", coefs = coef_names, results = 'asis')
+
+summary_text <- capture.output(tables.sales)
+writeLines(summary_text, "full model.txt")
+```
+
+
+## Emmeans
+```{r}
+emx1 <- emmeans(model1.full, ~group, type="response") # Fatayers
+summary(emx1)
+
+emx2 <- emmeans(model2.full, ~group, type="response") # VR
+summary(emx2)
+
+emx3 <- emmeans(model3.full, ~group, type="response") # VS
+summary(emx3)
+
+emx4 <- emmeans(model.cold.full, ~group, type="response") # Cold Items
+summary(emx4)
+```
+
+```{r,warning=false}
+#random effects are for per-participant intercepts and slopes, allowing a correlation
+model1 <- glmer(FM ~ group + (1 | Concession), data = stadia,family=negative.binomial(theta=0.1573045))
+
+model2 <- glmer(VR ~ group + (1 | Concession), data = stadia,family=negative.binomial(theta=0.02799419))
+
+model3 <- glmer(VS ~ group + (1 | Concession), data = stadia,family=negative.binomial(theta=0.01049737))
+
+model.cold <- glmer(healthy.cold ~ group + (1 | Concession), data = stadia,family=negative.binomial(theta=0.03269997))
+
+stargazer(model1,model2,model3,model.cold,title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+================================================================================
+================================================================================
+
+# Clustered Standard Errors
+```{r}
+# Fit the negative binomial model
+model1.clustered <- glm.nb(FM ~ group + time + I(attendance / 1000), data = stadia)
+model2.clustered <- glm.nb(VR ~ group + time + I(attendance / 1000), data = stadia)
+model3.clustered <- glm.nb(VS ~ group + time + I(attendance / 1000), data = stadia)
+model.cold.clustered <- glm.nb(healthy.cold ~ group + time + I(attendance / 1000), data = stadia)
+
+# Cluster standard errors by 'stadium'
+clustered_se.1 <- vcovCL(model1.clustered, cluster = ~Concession)
+clustered_se.2 <- vcovCL(model2.clustered, cluster = ~Concession)
+clustered_se.3 <- vcovCL(model3.clustered, type="HC0", cluster = ~Concession)
+clustered_se.cold <- vcovCL(model.cold.clustered, cluster = ~Concession)
+
+# Summarize the model with clustered standard errors
+coeftest(model1.clustered, vcov = clustered_se.1)
+coeftest(model2.clustered, vcov = clustered_se.2)
+coeftest(model3.clustered, vcov = clustered_se.3)
+coeftest(model.cold.clustered, vcov = clustered_se.cold)
+
+# With stadium fixed effects
+model1.clustered <- glmer(FM ~ group + (1 | stadium), data = stadia,family=negative.binomial(theta=0.1573045))
+
+model2.clustered <- glmer(VR ~ group + (1 | stadium), data = stadia,family=negative.binomial(theta=0.02799419))
+
+model3.clustered <- glmer(VS ~ group + (1 | stadium), data = stadia,family=negative.binomial(theta=0.01049737))
+
+model.cold.clustered <- glmer(healthy.cold ~ group + (1 | stadium), data = stadia,family=negative.binomial(theta=0.03269997))
+
+clustered_se1 <- vcovCR(model1.clustered, cluster = stadia$Concession, type = "CR2")
+coef_test(model.cold.clustered, vcov = clustered_se, test = "z")
+
+clustered_se2 <- vcovCR(model2.clustered, cluster = stadia$Concession, type = "CR2")
+coef_test(model.cold.clustered, vcov = clustered_se, test = "z")
+
+clustered_se3 <- vcovCR(model3.clustered, cluster = stadia$Concession, type = "CR2")
+coef_test(model.cold.clustered, vcov = clustered_se, test = "z")
+
+clustered_se.cold <- vcovCR(model.cold.clustered, cluster = stadia$Concession, type = "CR2")
+coef_test(model.cold.clustered, vcov = clustered_se, test = "z")
+```
+
+
+```{r}
+summary_table1 <- summ(model1, 
+                      confint = TRUE,  # Show confidence intervals
+                      digits = 3)      # Number of decimal places
+
+summary_text1 <- capture.output(summary_table1)
+writeLines(summary_text1, "FM_reg.txt")
+
+
+summary_table2 <- summ(model2, 
+                      confint = TRUE,  # Show confidence intervals
+                      digits = 3)      # Number of decimal places
+
+summary_text2 <- capture.output(summary_table2)
+writeLines(summary_text2, "VR_reg.txt")
+
+summary_table3 <- summ(model3, 
+                      confint = TRUE,  # Show confidence intervals
+                      digits = 3)      # Number of decimal places
+
+summary_text3 <- capture.output(summary_table3)
+writeLines(summary_text3, "VS_reg.txt")
+
+summary_table4 <- summ(model.cold, 
+                      confint = TRUE,  # Show confidence intervals
+                      digits = 3)      # Number of decimal places
+
+summary_text4 <- capture.output(summary_table4)
+writeLines(summary_text4, "cold_reg.txt")
+```
+
+```{r}
+coef_names <- c("Menu-highlights" = "groupT1", "Combined Intervention" = "groupT2", "Constant" = "(Intercept)")
+export_summs(summary_table1, summary_table2, summary_table3, summary_table4, robust = "HC3", coefs = coef_names, results = 'asis')
+```
+
+
+### Zero-inflated Negative Binomial
+```{r}
+modelzl1 <- glmmTMB(FM ~ group + (1 | Concession), 
+                  data = stadia, 
+                  family = nbinom2(link = "log"),
+                  ziformula = ~ 1)
+summary(modelzl1)
+
+modelzl2 <- glmmTMB(VR ~ group + (1 | Concession), 
+                  data = stadia, 
+                  family = nbinom2(link = "log"),
+                  ziformula = ~ 1)
+summary(modelzl2)
+
+modelzl3 <- glmmTMB(VS ~ group + (1 | Concession), 
+                  data = stadia, 
+                  family = nbinom2(link = "log"),
+                  ziformula = ~ 1)
+summary(modelzl3)
+```
+
+```{r}
+AIC(model1, modelzl1) # preference for the zero-inflated model
+
+AIC(model2, modelzl2) # preference for the zero-inflated model
+
+AIC(model3, modelzl3) # preference for the zero-inflated model
+```
+
+
+```{r}
+# Data frame setup
+# Subset data for FM and FS
+model_cis_fm_fs <- subset(model_cis, Item %in% c('FM', 'FS'))
+
+# Plot for FM and FS
+ggplot(model_cis_fm_fs, aes(x = estimate, y = term, color = Item)) +
+  geom_point() +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey", size = 1) +
+  facet_wrap(~ Item, scales = "free_y", ncol = 1) +
+  labs(x = "Estimate", y = "Coefficients", title = "Confidence Intervals for FM and FS, n=166,167") +
+  theme_minimal() +
+  scale_color_brewer(palette = "Set1")
+```
+
+```{r}
+# Subset data for VR and VS
+model_cis_vr_vs <- subset(model_cis, Item %in% c('VR', 'VS'))
+
+# Plot for VR and VS
+ggplot(model_cis_vr_vs, aes(x = estimate, y = term, color = Item)) +
+  geom_point() +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey", size = 1) +
+  facet_wrap(~ Item, scales = "free_y", ncol = 1) +
+  labs(x = "Estimate", y = "Coefficients", title = "Confidence Intervals for VR and VS, n=166,167") +
+  theme_minimal() +
+  scale_color_brewer(palette = "Set1")
+```
+
+
+```{r}
+emx1 <- emmeans(model1, ~group, type="response")
+emx.cold <- emmeans(model.cold, ~group, type="response")
+emx2 <- emmeans(model2, ~group, type="response")
+emx3 <- emmeans(model3, ~group, type="response")
+emx4 <- emmeans(model4, ~group, type="response")
+
+summary(emx1)
+summary(emx.cold)
+summary(emx2)
+summary(emx3)
+summary(emx4)
+```
+
+```{r}
+plot1 <- ggplot(summary(emx1), aes(x=group, y=response, ymin=asymp.LCL, ymax=asymp.UCL)) + 
+    geom_point() + geom_linerange() + geom_line(aes(group = 1))  +
+    labs(y="Prob. Fatayer Meat", x="Group", subtitle="Error bars are 95% CIs", title="Fatayer Meat") + 
+    ylim(0.03, 0.09)
+
+plot2 <- ggplot(summary(emx2), aes(x=group, y=response, ymin=asymp.LCL, ymax=asymp.UCL)) + 
+    geom_point() + geom_linerange() + geom_line(aes(group = 1))  +
+    labs(y="Prob. Fatayer Spinach", x="Group", subtitle="Error bars are 95% CIs", title="Fatayer Spinach") + 
+    ylim(0.04, 0.09)
+
+plot3 <- ggplot(summary(emx3), aes(x=group, y=response, ymin=asymp.LCL, ymax=asymp.UCL)) + 
+    geom_point() + geom_linerange() + geom_line(aes(group = 1))  +
+    labs(y="Prob. Veggie Rolls", x="Group", subtitle="Error bars are 95% CIs", title="Veggie Rolls") + 
+    ylim(0.001, 0.006)
+
+plot4 <- ggplot(summary(emx4), aes(x=group, y=response, ymin=asymp.LCL, ymax=asymp.UCL)) + 
+    geom_point() + geom_linerange() + geom_line(aes(group = 1))  +
+    labs(y="Prob. Veggie Sticks", x="Group", subtitle="Error bars are 95% CIs", title="Veggie Sticks") + 
+    ylim(0.0002, 0.004)
+```
+
+```{r}
+combined_plot <- plot1 + plot2 + plot3 + plot4 + 
+    plot_layout(ncol = 2, nrow = 2) + 
+    plot_annotation(title = "Probability of Purchase of Promoted Items by Group and Model", 
+                    subtitle = "Error bars are 95% Confidence Intervals")
+
+combined_plot
+```
+
+```{r}
+# Extract coefficient summaries including CIs
+tidy_model1 <- tidy(model1, effects = "fixed", conf.int = TRUE)
+tidy_model2 <- tidy(model2, effects = "fixed", conf.int = TRUE)
+tidy_model3 <- tidy(model3, effects = "fixed", conf.int = TRUE)
+tidy_model4 <- tidy(model4, effects = "fixed", conf.int = TRUE)
+
+# Combine all models into one dataframe
+model_cis <- bind_rows(
+  mutate(tidy_model1, model = "Fatayer Meat"),
+  mutate(tidy_model2, model = "Fatayer Spinach"),
+  mutate(tidy_model3, model = "Veggie Rolls"),
+  mutate(tidy_model4, model = "Veggie Sticks")
+)
+```
+
+```{r}
+# Plotting the confidence intervals with a clearer significance line
+ggplot(model_cis, aes(x = estimate, y = term, color = model)) +
+  geom_point() +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey", size = 1) +  # Enhanced significance line
+  facet_wrap(~model, scales = "free_y") +
+  labs(x = "Estimate", y = "Term", title = "Confidence Intervals of Model Coefficients, n=218,148") +
+  theme_minimal()
+```
+
+### Zero-inflated Negative Binomial
+```{r}
+agg.nb1 <- zeroinfl(FM ~ group | group, data = agg.stadia, dist = "negbin")
+summary(agg.nb1)
+
+agg.nb2 <- zeroinfl(FS ~ group | group, data = agg.stadia, dist = "negbin")
+summary(agg.nb2)
+
+agg.nb3 <- zeroinfl(VR ~ group | group, data = agg.stadia, dist = "negbin")
+summary(agg.nb3)
+
+agg.nb4 <- zeroinfl(VS ~ group | group, data = agg.stadia, dist = "negbin")
+summary(agg.nb4)
+```
+
+```{r}
+ci.agg1 <- confint.default(agg.nb1, level = 0.95)
+ci.agg2 <- confint.default(agg.nb2, level = 0.95)
+ci.agg3 <- confint.default(agg.nb3, level = 0.95)
+ci.agg4 <- confint.default(agg.nb4, level = 0.95)
+```
+
+```{r}
+model_cis.agg <- data.frame(
+  estimate = c(0.2041, 0.2041, 0.2532, 0.71159),
+  term = c('treatment', 'treatment', 'treatment', 'treatment'),
+  conf.low = c(-0.09027756, -0.09027756, -0.2043289, 0.2467848),
+  conf.high = c(0.4984008, 0.4984008, 0.7106549, 1.1764042),
+  Item = c('Fatayer Meat', 'Fatayer Spinach', 'Veggie Rolls', 'Veggie Sticks')
+)
+
+# Plotting with facet_wrap
+ggplot(model_cis.agg, aes(x = estimate, y = term, color = Item)) +
+  geom_point() +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey", size = 1) +
+  facet_wrap(~ Item, scales = "free_y", ncol = 1) +
+  labs(x = "Estimate", y = "Coefficients", title = "Confidence Intervals of Model Coefficients, n=156") +
+  theme_minimal() +
+  scale_color_brewer(palette = "Set1")  # Ensuring models are distinguishable
+```
+
+```{r}
+emx.agg1 <- emmeans(agg.nb1, ~group)
+summary(emx.agg1)
+
+plot.agg1 <- ggplot(summary(emx.agg1), aes(x=group, y=emmean, ymin=asymp.LCL, ymax=asymp.UCL)) + 
+    geom_point() + geom_linerange() + geom_line(aes(group = 1))  +
+    labs(y="Marginal Mean", x="Group", subtitle="Error bars are 95% CIs", title="Fatayer Meat") + 
+    ylim(100, 250)
+```
+
+```{r}
+emx.agg2 <- emmeans(agg.nb2, ~group)
+summary(emx.agg2)
+
+plot.agg2 <- ggplot(summary(emx.agg2), aes(x=group, y=emmean, ymin=asymp.LCL, ymax=asymp.UCL)) + 
+    geom_point() + geom_linerange() + geom_line(aes(group = 1))  +
+    labs(y="Marginal Mean", x="Group", subtitle="Error bars are 95% CIs", title="Fatayer Spinach") + 
+    ylim(100, 250)
+```
+
+```{r}
+emx.agg3 <- emmeans(agg.nb3, ~group)
+summary(emx.agg3)
+
+plot.agg3 <- ggplot(summary(emx.agg3), aes(x=group, y=emmean, ymin=asymp.LCL, ymax=asymp.UCL)) + 
+    geom_point() + geom_linerange() + geom_line(aes(group = 1)) +
+    labs(y="Marginal Mean", x="Group", subtitle="Error bars are 95% CIs", title="Veggie Rolls") + 
+    ylim(0, 30)
+```
+
+```{r}
+emx.agg4 <- emmeans(agg.nb4, ~group)
+summary(emx.agg4)
+
+plot.agg4 <- ggplot(summary(emx.agg4), aes(x = group, y = emmean, ymin = asymp.LCL, ymax = asymp.UCL)) +
+    geom_point() +  geom_linerange() +  geom_line(aes(group = 1)) +
+    labs(
+        y = "Marginal Mean", 
+        x = "Group", 
+        subtitle = "Error bars are 95% CIs", 
+        title = "Veggie Sticks"
+    ) + ylim(0, 10) 
+```
+
+```{r}
+combined_plot.agg <- plot.agg1 + plot.agg2 + plot.agg3 + plot.agg4 + 
+    plot_layout(ncol = 2, nrow = 2) + 
+    plot_annotation(title = "Estimated Marginal Means of Purchase of Promoted Items by Group", 
+                    subtitle = "Error bars are 95% Confidence Intervals")
+
+combined_plot.agg
+```
+
+## Unhealthy Items
+### Multilevel Negative Binomial
+```{r}
+BFB_mean <- mean(stadia$BFB)
+BFB_variance <- var(stadia$BFB)
+theta_calculated <- (BFB_mean^2) / (BFB_variance - BFB_mean)
+theta_calculated
+```
+
+```{r}
+CS_mean <- mean(stadia$CS)
+CS_variance <- var(stadia$CS)
+theta_calculated <- (CS_mean^2) / (CS_variance - CS_mean)
+theta_calculated
+```
+
+```{r}
+FC_mean <- mean(stadia$FC)
+FC_variance <- var(stadia$FC)
+theta_calculated <- (FC_mean^2) / (FC_variance - FC_mean)
+theta_calculated
+```
+
+```{r}
+HD_mean <- mean(stadia$HD)
+HD_variance <- var(stadia$HD)
+theta_calculated <- (HD_mean^2) / (HD_variance - HD_mean)
+theta_calculated
+```
+
+```{r}
+#random effects are for per-participant intercepts and slopes, allowing a correlation
+un.model1 <- glmer(BFB ~ group + (group | Concession), data = stadia,family=negative.binomial(theta=0.2979699))
+
+un.model2 <- glmer(CS ~ group + (group | Concession), data = stadia,family=negative.binomial(theta=0.4210514))
+
+un.model3 <- glmer(FC ~ group + (group | Concession), data = stadia,family=negative.binomial(theta=0.08231605))
+
+un.model4 <- glmer(HD ~ group + (group | Concession), data = stadia,family=negative.binomial(theta=0.4918178))
+
+stargazer(un.model1,un.model2,un.model3,un.model4,title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+```{r}
+# Data frame setup
+un.model_cis <- data.frame(
+  estimate = c(-0.319, -0.412, -0.667, -0.107),
+  term = c('treatment', 'treatment', 'treatment', 'treatment'),
+  conf.low = c(-0.708, -0.736, -0.923, -0.409),
+  conf.high = c(0.070, -0.089, -0.410, 0.195),
+  Item = c('Beef Burgers', 'Chicken Shawarma', 'Fatayer Cheese', 'Hotdogs')
+)
+
+# Plotting with facet_wrap
+ggplot(un.model_cis, aes(x = estimate, y = term, color = Item)) +
+  geom_point() +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey", size = 1) +
+  facet_wrap(~ Item, scales = "free_y", ncol = 1) +
+  labs(x = "Estimate", y = "Coefficients", title = "Confidence Intervals of Model Coefficients, n=218,148") +
+  theme_minimal() +
+  scale_color_brewer(palette = "Set1")  # Ensuring models are distinguishable
+```
+
+```{r}
+un.emx1 <- emmeans(un.model1, ~group, type="response")
+un.emx2 <- emmeans(un.model2, ~group, type="response")
+un.emx3 <- emmeans(un.model3, ~group, type="response")
+un.emx4 <- emmeans(un.model4, ~group, type="response")
+
+summary(un.emx1)
+summary(un.emx2)
+summary(un.emx3)
+summary(un.emx4)
+```
+
+```{r}
+un.plot1 <- ggplot(summary(un.emx1), aes(x=group, y=response, ymin=asymp.LCL, ymax=asymp.UCL)) + 
+    geom_point() + geom_linerange() + geom_line(aes(group = 1))  +
+    labs(y="Prob. Beef Burgers", x="Group", subtitle="Error bars are 95% CIs", title="Beef Burgers") + 
+    ylim(0.04, 0.3)
+
+un.plot2 <- ggplot(summary(un.emx2), aes(x=group, y=response, ymin=asymp.LCL, ymax=asymp.UCL)) + 
+    geom_point() + geom_linerange() + geom_line(aes(group = 1))  +
+    labs(y="Prob. Chicken Shawarma", x="Group", subtitle="Error bars are 95% CIs", title="Chicken Shawarma") + 
+    ylim(0.05, 0.3)
+
+un.plot3 <- ggplot(summary(un.emx3), aes(x=group, y=response, ymin=asymp.LCL, ymax=asymp.UCL)) + 
+    geom_point() + geom_linerange() + geom_line(aes(group = 1))  +
+    labs(y="Prob. Fatayer Cheese", x="Group", subtitle="Error bars are 95% CIs", title="Fatayer Cheese") + 
+    ylim(0.01, 0.2)
+
+un.plot4 <- ggplot(summary(un.emx4), aes(x=group, y=response, ymin=asymp.LCL, ymax=asymp.UCL)) + 
+    geom_point() + geom_linerange() + geom_line(aes(group = 1))  +
+    labs(y="Prob. Hotdogs", x="Group", subtitle="Error bars are 95% CIs", title="Hotdogs") + 
+    ylim(0.08, 0.4)
+```
+
+```{r}
+un.combined_plot <- un.plot1 + un.plot2 + un.plot3 + un.plot4 + 
+    plot_layout(ncol = 2, nrow = 2) + 
+    plot_annotation(title = "Probability of Purchase of Unhealthy Items by Group and Model", 
+                    subtitle = "Error bars are 95% Confidence Intervals")
+
+un.combined_plot
+```
+
+### Zero-inflated Negative Binomial
+```{r}
+un.agg.nb1 <- zeroinfl(BFB ~ group | group, data = agg.stadia, dist = "negbin")
+summary(un.agg.nb1)
+
+un.agg.nb2 <- zeroinfl(CS ~ group | group, data = agg.stadia, dist = "negbin")
+summary(un.agg.nb2)
+
+un.agg.nb3 <- zeroinfl(FC ~ group | group, data = agg.stadia, dist = "negbin")
+summary(un.agg.nb3)
+
+un.agg.nb4 <- zeroinfl(HD ~ group | group, data = agg.stadia, dist = "negbin")
+summary(un.agg.nb4)
+```
+
+```{r}
+un.ci.agg1 <- confint.default(un.agg.nb1, level = 0.95)
+un.ci.agg2 <- confint.default(un.agg.nb2, level = 0.95)
+un.ci.agg3 <- confint.default(un.agg.nb3, level = 0.95)
+un.ci.agg4 <- confint.default(un.agg.nb4, level = 0.95)
+```
+
+```{r}
+model_cis.agg <- data.frame(
+  estimate = c(0.21855, 0.10962, -0.16639, 0.24282),
+  term = c('treatment', 'treatment', 'treatment', 'treatment'),
+  conf.low = c(-0.1231131, -0.2306666, -0.4412913, -0.003568407),
+  conf.high = c(0.5602146, 0.4499054, 0.1085192, 0.4892014),
+  Item = c('Beef Burgers', 'Chicken Shawarma', 'Fatayer Cheese', 'Hotdogs')
+)
+
+# Plotting with facet_wrap
+ggplot(model_cis.agg, aes(x = estimate, y = term, color = Item)) +
+  geom_point() +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey", size = 1) +
+  facet_wrap(~ Item, scales = "free_y", ncol = 1) +
+  labs(x = "Estimate", y = "Coefficients", title = "Confidence Intervals of Model Coefficients, n=156") +
+  theme_minimal() +
+  scale_color_brewer(palette = "Set1")  # Ensuring models are distinguishable
+```
+
+```{r}
+un.emx.agg1 <- emmeans(un.agg.nb1, ~group)
+summary(un.emx.agg1)
+
+plot.un.agg1 <- ggplot(summary(un.emx.agg1), aes(x=group, y=emmean, ymin=asymp.LCL, ymax=asymp.UCL)) + 
+    geom_point() + geom_linerange() + geom_line(aes(group = 1))  +
+    labs(y="Marginal Mean", x="Group", subtitle="Error bars are 95% CIs", title="Beef Burgers") + 
+    ylim(100, 500)
+```
+
+```{r}
+un.emx.agg2 <- emmeans(un.agg.nb2, ~group)
+summary(un.emx.agg2)
+
+plot.un.agg2 <- ggplot(summary(un.emx.agg2), aes(x=group, y=emmean, ymin=asymp.LCL, ymax=asymp.UCL)) + 
+    geom_point() + geom_linerange() + geom_line(aes(group = 1))  +
+    labs(y="Marginal Mean", x="Group", subtitle="Error bars are 95% CIs", title="Chicken Shawarma") + 
+    ylim(200, 600)
+```
+
+```{r}
+un.emx.agg3 <- emmeans(un.agg.nb3, ~group)
+summary(un.emx.agg3)
+
+plot.un.agg3 <- ggplot(summary(un.emx.agg3), aes(x=group, y=emmean, ymin=asymp.LCL, ymax=asymp.UCL)) + 
+    geom_point() + geom_linerange() + geom_line(aes(group = 1)) +
+    labs(y="Marginal Mean", x="Group", subtitle="Error bars are 95% CIs", title="Fatayer Cheese") + 
+    ylim(50, 300)
+```
+
+```{r}
+un.emx.agg4 <- emmeans(un.agg.nb4, ~group)
+summary(un.emx.agg4)
+
+plot.un.agg4 <- ggplot(summary(un.emx.agg4), aes(x = group, y = emmean, ymin = asymp.LCL, ymax = asymp.UCL)) +
+    geom_point() +  geom_linerange() +  geom_line(aes(group = 1)) +
+    labs(
+        y = "Marginal Mean", 
+        x = "Group", 
+        subtitle = "Error bars are 95% CIs", 
+        title = "Hotdogs"
+    ) + ylim(300, 700) 
+```
+
+```{r}
+combined_plot.un.agg <- plot.un.agg1 + plot.un.agg2 + plot.un.agg3 + plot.un.agg4 +
+    plot_layout(ncol = 2, nrow = 2) + 
+    plot_annotation(title = "Estimated Marginal Means of Purchase of Unhealthy Items by Group", 
+                    subtitle = "Error bars are 95% Confidence Intervals")
+
+combined_plot.un.agg
+```
+
+================================================================================
+================================================================================
+
+# Substitution Effect
+```{r, warning=FALSE}
+stadia <- stadia %>% 
+  mutate(trans.hour=as.factor(trans.hour))
+stadia$trans.hour <- relevel(stadia$trans.hour, ref = "12")
+
+model1sub <- glmer(FC ~ group*FM + trans.hour + amount.paid + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia,family=negative.binomial(theta=0.1098839))
+
+model2sub <- glmer(VS ~ group*FM + trans.hour + amount.paid + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia,family=negative.binomial(theta=0.01049737))
+
+model3sub <- glmer(VS ~ group*VR + trans.hour + amount.paid + I(attendance / 1000) + (1 | stadium) + (1 | Concession), data = stadia,family=negative.binomial(theta=0.01049737))
+
+stargazer(model1sub,model2sub,model3sub,title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+================================================================================
+================================================================================
+
+# Moral Licensing
+## Beverages
+### Categorisation
+```{r}
+agg.stadia <- agg.stadia %>%
+  mutate(
+    WTR = ARW + ARWD + SMT,
+    FIZZ = BDW + COKE + COKEZ + FNTA + SPRT,
+    TEA = TEA + KARAK,
+    healthy.main.total = FM + VR + VS
+  )
+```
+
+### Checking Poisson Assumptions
+```{r}
+mean(agg.stadia$WTR)
+var(agg.stadia$WTR)
+
+mean(agg.stadia$FIZZ)
+var(agg.stadia$FIZZ)
+
+mean(agg.stadia$TEA)
+var(agg.stadia$TEA)
+
+mean(agg.stadia$ORNG)
+var(agg.stadia$ORNG)
+```
+
+```{r}
+un.poisson_model1 <- glm(WTR ~ group, family="poisson", data=agg.stadia)
+un.dispersion_test1 <- dispersiontest(un.poisson_model1)
+print(un.dispersion_test1)
+
+un.poisson_model2 <- glm(FIZZ ~ group, family="poisson", data=agg.stadia)
+un.dispersion_test2 <- dispersiontest(un.poisson_model2)
+print(un.dispersion_test2)
+
+un.poisson_model3 <- glm(TEA ~ group, family="poisson", data=agg.stadia)
+un.dispersion_test3 <- dispersiontest(un.poisson_model3)
+print(un.dispersion_test3)
+
+un.poisson_model4 <- glm(ORNG ~ group, family="poisson", data=agg.stadia)
+un.dispersion_test4 <- dispersiontest(un.poisson_model4)
+print(un.dispersion_test4)
+```
+
+```{r}
+WTR_mean <- mean(agg.stadia$WTR)
+WTR_variance <- var(agg.stadia$WTR)
+theta_calculated <- (WTR_mean^2) / (WTR_variance - WTR_mean)
+theta_calculated
+
+FIZZ_mean <- mean(agg.stadia$FIZZ)
+FIZZ_variance <- var(agg.stadia$FIZZ)
+theta_calculated <- (FIZZ_mean^2) / (FIZZ_variance - FIZZ_mean)
+theta_calculated
+
+TEA_mean <- mean(agg.stadia$TEA)
+TEA_variance <- var(agg.stadia$TEA)
+theta_calculated <- (TEA_mean^2) / (TEA_variance - TEA_mean)
+theta_calculated
+
+ORNG_mean <- mean(agg.stadia$ORNG)
+ORNG_variance <- var(agg.stadia$ORNG)
+theta_calculated <- (ORNG_mean^2) / (ORNG_variance - ORNG_mean)
+theta_calculated
+```
+
+```{r, warning=FALSE}
+agg.stadia <- agg.stadia %>% 
+  mutate(med.time=as.factor(med.time))
+agg.stadia$med.time <- relevel(agg.stadia$med.time, ref = "12")
+
+### Negative Binomial (aggregate level)
+# Healthy Fatayer
+model.ml1.fm <- glmer.nb(WTR ~ group * FM + med.time + sum.amount.paid + I(attendance / 1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+model.ml2.fm <- glmer.nb(FIZZ ~ group*FM + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+model.ml3.fm <- glmer.nb(TEA ~ group*FM + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+model.ml4.fm <- glmer.nb(ORNG ~ group*FM + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+
+stargazer(model.ml1.fm,model.ml2.fm,model.ml3.fm,title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+```{r, warning=false}
+# Veggie Rolls
+model.ml1.vr <- glmer.nb(WTR ~ group*VR + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+model.ml2.vr <- glmer.nb(FIZZ ~ group*VR + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+model.ml3.vr <- glmer.nb(TEA ~ group*VR + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+model.ml4.vr <- glmer.nb(ORNG ~ group*VR + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+
+stargazer(model.ml1.vr,model.ml2.vr,model.ml3.vr,title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+```{r, warning=false}
+# Veggie Sticks
+model.ml1.vs <- glmer.nb(WTR ~ group*VS + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+model.ml2.vs <- glmer.nb(FIZZ ~ group*VS + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+model.ml3.vs <- glmer.nb(TEA ~ group*VS + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+model.ml4.vs <- glmer.nb(ORNG ~ group*VS + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+
+stargazer(model.ml1.vs,model.ml2.vs,model.ml3.vs,title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+```{r, warning=false}
+# Cold Items
+model.ml1.hc <- glmer.nb(WTR ~ group*healthy.cold + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+model.ml2.hc <- glmer.nb(FIZZ ~ group*healthy.cold + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+model.ml3.hc <- glmer.nb(TEA ~ group*healthy.cold + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+model.ml4.hc <- glmer.nb(ORNG ~ group*healthy.cold + med.time + sum.amount.paid + I(attendance/1000) + (1 | Concession) + (1 | stadium), data = agg.stadia)
+
+stargazer(model.ml1.hc,model.ml2.hc,model.ml3.hc,title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+
+### Items Separated
+```{r, warning=false}
+model.ml5 <- glm.nb(WTR ~ group*FM, data = agg.stadia)
+model.ml6 <- glm.nb(FIZZ ~ group*FM, data = agg.stadia)
+model.ml7 <- glm.nb(TEA ~ group*FM, data = agg.stadia)
+model.ml8 <- glm.nb(ORNG ~ group*FM, data = agg.stadia)
+
+stargazer(model.ml5,model.ml6,model.ml7,model.ml8,title="Results", align=TRUE,type="text",ci=TRUE)
+
+model.ml9 <- glm.nb(WTR ~ group*VR, data = agg.stadia)
+model.ml10 <- glm.nb(FIZZ ~ group*VR, data = agg.stadia)
+model.ml11 <- glm.nb(TEA ~ group*VR, data = agg.stadia)
+model.ml12 <- glm.nb(ORNG ~ group*VR, data = agg.stadia)
+
+stargazer(model.ml9,model.ml10,model.ml11,model.ml12,title="Results", align=TRUE,type="text",ci=TRUE)
+
+model.ml13 <- glm.nb(WTR ~ group*VS, data = agg.stadia)
+model.ml14 <- glm.nb(FIZZ ~ group*VS, data = agg.stadia)
+model.ml15 <- glm.nb(TEA ~ group*VS, data = agg.stadia)
+model.ml16 <- glm.nb(ORNG ~ group*VS, data = agg.stadia)
+
+stargazer(model.ml13,model.ml14,model.ml15,model.ml16,title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+### Plotting Interactions
+```{r}
+agg.interaction_effects1 <- ggpredict(model.ml1, terms = c("healthy.main.total", "group"))
+
+# Plot the interaction effect
+agg.intp1 <- plot(agg.interaction_effects1) + 
+  labs(title = "Aggregate: Healthy Mains Sales and Water Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Water Sales") +
+  theme_minimal()
+
+agg.interaction_effects2 <- ggpredict(model.ml2, terms = c("healthy.main.total", "group"))
+
+# Plot the interaction effect
+agg.intp2 <- plot(agg.interaction_effects2) + 
+  labs(title = "Aggregate: Healthy Mains Sales and Fizzy Drinks Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Fizzy Drinks Sales") +
+  theme_minimal()
+
+agg.interaction_effects3 <- ggpredict(model.ml3, terms = c("healthy.main.total", "group"))
+
+# Plot the interaction effect
+agg.intp3 <- plot(agg.interaction_effects3) + 
+  labs(title = "Aggregate: Healthy Mains Sales and Tea Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Tea Sales") +
+  theme_minimal()
+
+agg.interaction_effects4 <- ggpredict(model.ml4, terms = c("healthy.main.total", "group"))
+
+# Plot the interaction effect
+agg.intp4 <- plot(agg.interaction_effects4) + 
+  labs(title = "Aggregate: Healthy Mains Sales and Orange Juice Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Orange Juice Sales") +
+  theme_minimal()
+
+agg.interaction_effects5 <- ggpredict(model.ml5, terms = c("healthy.main.total", "group"))
+
+# Plot the interaction effect
+agg.intp5 <- plot(agg.interaction_effects5) + 
+  labs(title = "Aggregate: Healthy Mains Sales and Budweiser Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Budweiser Sales") +
+  theme_minimal()
+
+agg.interaction_effects6 <- ggpredict(model.ml6, terms = c("healthy.main.total", "group"))
+
+# Plot the interaction effect
+agg.intp6 <- plot(agg.interaction_effects6) + 
+  labs(title = "Aggregate: Healthy Mains Sales and Coke Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Coke Sales") +
+  theme_minimal()
+
+agg.interaction_effects7 <- ggpredict(model.ml7, terms = c("healthy.main.total", "group"))
+
+# Plot the interaction effect
+agg.intp7 <- plot(agg.interaction_effects7) + 
+  labs(title = "Aggregate: Healthy Mains Sales and Coke Zero Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Coke Zero Sales") +
+  theme_minimal()
+
+agg.interaction_effects8 <- ggpredict(model.ml8, terms = c("healthy.main.total", "group"))
+
+# Plot the interaction effect
+agg.intp8 <- plot(agg.interaction_effects8) + 
+  labs(title = "Aggregate: Healthy Mains Sales and Fanta Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Fanta Sales") +
+  theme_minimal()
+
+agg.interaction_effects9 <- ggpredict(model.ml9, terms = c("healthy.main.total", "group"))
+
+# Plot the interaction effect
+agg.intp9 <- plot(agg.interaction_effects9) + 
+  labs(title = "Aggregate: Healthy Mains Sales and Sprite Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Sprite Sales") +
+  theme_minimal()
+
+agg.interaction_effects10 <- ggpredict(model.ml10, terms = c("healthy.main.total", "group"))
+
+# Plot the interaction effect
+agg.intp10 <- plot(agg.interaction_effects10) + 
+  labs(title = "Aggregate: Healthy Mains Sales and Black Tea Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Black Tea Sales") +
+  theme_minimal()
+
+agg.interaction_effects11 <- ggpredict(model.ml11, terms = c("healthy.main.total", "group"))
+
+# Plot the interaction effect
+agg.intp11 <- plot(agg.interaction_effects11) + 
+  labs(title = "Aggregate: Healthy Mains Sales and Karak Tea Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Karak Tea Sales") +
+  theme_minimal()
+
+cowplot::plot_grid(agg.intp1,agg.intp2,agg.intp3,agg.intp4)
+cowplot::plot_grid(agg.intp5,agg.intp6,agg.intp7,agg.intp8)
+cowplot::plot_grid(agg.intp9,agg.intp10,agg.intp11)
+```
+
+## Snacks
+
+### Negative Binomial
+```{r}
+unhealthy.snack_mean <- mean(stadia$unhealthy.snack.count)
+unhealthy.snack_variance <- var(stadia$unhealthy.snack.count)
+theta_calculated <- (unhealthy.snack_mean^2) / (unhealthy.snack_variance - unhealthy.snack_mean)
+theta_calculated
+
+healthy.snack_mean <- mean(stadia$healthy.snack.count)
+healthy.snack_variance <- var(stadia$healthy.snack.count)
+theta_calculated <- (healthy.snack_mean^2) / (healthy.snack_variance - healthy.snack_mean)
+theta_calculated
+```
+
+### Negative Binomial Regression (transaction level)
+```{r}
+model1 <- glmer(unhealthy.snack.count ~ group*healthy.main.count + healthy.snack.count + (group | Concession), data = stadia,family=negative.binomial(theta=0.7774918))
+summary(model1)
+
+model2 <- glmer(healthy.snack.count ~ group*healthy.main.count + unhealthy.snack.count + (group | Concession), data = stadia,family=negative.binomial(theta=0.6881884))
+summary(model2)
+
+model3 <- glmer(unhealthy.main.count ~ group*healthy.snack.count + unhealthy.snack.count + (group | Concession), data = stadia,family=negative.binomial(theta=0.6881884))
+summary(model3)
+
+model4 <- glmer(unhealthy.snack.count ~ group*unhealthy.main.count + healthy.snack.count + (group | Concession), data = stadia,family=negative.binomial(theta=0.7774918))
+summary(model4)
+
+stargazer(model1,model2,model3,model4,title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+```{r}
+interaction_effects1 <- ggpredict(model1, terms = c("healthy.main.count", "group"))
+
+# Plot the interaction effect
+intp1 <- plot(interaction_effects1) + 
+  labs(title = "Transaction: Healthy Mains Sales and Unhealthy Snacks Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Unhealthy Snack Sales") +
+  theme_minimal()
+
+interaction_effects2 <- ggpredict(model2, terms = c("healthy.main.count", "group"))
+
+# Plot the interaction effect
+intp2 <- plot(interaction_effects2) + 
+  labs(title = "Transaction: Healthy Mains Sales and Healthy Snacks Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Healthy Snack Sales") +
+  theme_minimal()
+
+
+interaction_effects3 <- ggpredict(model3, terms = c("healthy.snack.count", "group"))
+
+# Plot the interaction effect
+intp3 <- plot(interaction_effects3) + 
+  labs(title = "Transaction: Healthy Snacks Sales and Unhealthy Mains Sales",
+       x = "Healthy Snack Sales",
+       y = "Predicted unhealthy Main Sales") +
+  theme_minimal() 
+
+
+interaction_effects4 <- ggpredict(model4, terms = c("unhealthy.main.count", "group"))
+
+# Plot the interaction effect
+intp4 <- plot(interaction_effects4) + 
+  labs(title = "Transaction: Unhealthy Mains Sales and Unhealthy Snacks Sales",
+       x = "Unhealthy Main Sales",
+       y = "Predicted Unhealthy Snack Sales") +
+  theme_minimal()
+
+cowplot::plot_grid(intp1,intp2,intp3,intp4)
+```
+
+
+### EMM for Negative Binomial Regression (transaction level)
+```{r}
+emm_interaction1 <- emmeans(model1, specs = pairwise ~ group * healthy.main.count)
+summary(emm_interaction1)
+
+emm_interaction2 <- emmeans(model2, specs = pairwise ~ group * healthy.main.count)
+summary(emm_interaction2)
+
+emm_interaction3 <- emmeans(model3, specs = pairwise ~ group * unhealthy.snack.count)
+summary(emm_interaction3)
+
+emm_interaction4 <- emmeans(model4, specs = pairwise ~ group * unhealthy.main.count)
+summary(emm_interaction4)
+```
+
+### Negative Binomial Regression (aggregate level)
+```{r, warning=false}
+model.ml1 <- glm.nb(unhealthy.snack.total ~ group*healthy.main.total+healthy.snack.total, data = agg.stadia)
+
+
+model.ml2 <- glm.nb(unhealthy.main.total ~ group*healthy.snack.total+unhealthy.snack.total, data = agg.stadia)
+
+
+model.ml3 <- glm.nb(healthy.snack.total ~ group*healthy.main.total+unhealthy.snack.total, data = agg.stadia)
+
+
+model.ml4 <- glm.nb(unhealthy.snack.total ~ group*unhealthy.main.total+healthy.snack.total, data = agg.stadia)
+
+
+stargazer(model.ml1,model.ml2,model.ml3,model.ml4,title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+### EMM for Negative Binomial Regression (aggregate level)
+```{r}
+emm_interaction1 <- emmeans(model.ml1, specs = pairwise ~ group * healthy.main.total)
+summary(emm_interaction1)
+
+emm_interaction2 <- emmeans(model.ml2, specs = pairwise ~ group * healthy.snack.total)
+summary(emm_interaction2)
+
+emm_interaction3 <- emmeans(model.ml3, specs = pairwise ~ group * healthy.main.total)
+summary(emm_interaction3)
+
+emm_interaction4 <- emmeans(model.ml4, specs = pairwise ~ group * unhealthy.main.total)
+summary(emm_interaction4)
+```
+
+### Plotting Interactions
+```{r}
+agg.interaction_effects1 <- ggpredict(model.ml1, terms = c("healthy.main.total", "group"))
+
+# Plot the interaction effect
+agg.intp1 <- plot(agg.interaction_effects1) + 
+  labs(title = "Aggregate: Healthy Mains Sales and Unhealthy Snacks Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Unhealthy Snack Sales") +
+  theme_minimal()
+
+agg.interaction_effects2 <- ggpredict(model.ml2, terms = c("healthy.snack.total", "group"))
+
+# Plot the interaction effect
+agg.intp2 <- plot(agg.interaction_effects2) + 
+  labs(title = "Aggregate: Healthy Snacks Sales and Unhealthy Main Sales",
+       x = "Healthy Snack Sales",
+       y = "Predicted Unhealthy Main Sales") +
+  theme_minimal()
+
+
+agg.interaction_effects3 <- ggpredict(model.ml3, terms = c("healthy.main.total", "group"))
+
+# Plot the interaction effect
+agg.intp3 <- plot(agg.interaction_effects3) + 
+  labs(title = "Aggregate: Healthy Main Sales and Healthy Snacks Sales",
+       x = "Healthy Main Sales",
+       y = "Predicted Healthy Snack Sales") +
+  theme_minimal() 
+
+
+agg.interaction_effects4 <- ggpredict(model.ml4, terms = c("unhealthy.main.total", "group"))
+
+# Plot the interaction effect
+agg.intp4 <- plot(agg.interaction_effects4) + 
+  labs(title = "Aggregate: Unhealthy Mains Sales and Unhealthy Snacks Sales",
+       x = "Unhealthy Main Sales",
+       y = "Predicted Unhealthy Snack Sales") +
+  theme_minimal()
+
+cowplot::plot_grid(agg.intp1,agg.intp2,agg.intp3,agg.intp4)
+```
+
+### Logistic Regression (transaction level)
+```{r}
+logistic1 <- glmer(unhealthy.snack~group*healthy.main+healthy.snack+(group|Concession),family=binomial,data=stadia)
+summary(logistic1)
+
+logistic2 <- glmer(healthy.snack~group*healthy.main+unhealthy.snack+(group|Concession),family=binomial,data=stadia)
+summary(logistic2)
+
+logistic3 <- glmer(healthy.snack~group*unhealthy.main+unhealthy.snack+(group|Concession),family=binomial,data=stadia)
+summary(logistic3)
+
+logistic4 <- glmer(unhealthy.snack~group*unhealthy.main+healthy.snack+(group|Concession),family=binomial,data=stadia)
+summary(logistic4)
+
+stargazer(logistic1, title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+### EMM of Logistic Regression (transaction level)
+```{r}
+emm_interaction1 <- emmeans(logistic1, specs = pairwise ~ group * healthy.main, type = "response")
+summary(emm_interaction1)
+
+emm_interaction2 <- emmeans(logistic2, specs = pairwise ~ group * healthy.main, type = "response")
+summary(emm_interaction2)
+
+emm_interaction3 <- emmeans(logistic3, specs = pairwise ~ group * unhealthy.main, type = "response")
+summary(emm_interaction3)
+
+emm_interaction4 <- emmeans(logistic4, specs = pairwise ~ group * unhealthy.main, type = "response")
+summary(emm_interaction4)
+```
+
+================================================================================
+================================================================================
+
+# ICC
+```{r}
+# Fit your models
+model1 <- glmer(FM ~ group + (1 | Concession), data = stadia, family=negative.binomial(theta=0.1573045))
+model2 <- glmer(VR ~ group + (1 | Concession), data = stadia, family=negative.binomial(theta=0.02799419))
+model3 <- glmer(VS ~ group + (1 | Concession), data = stadia, family=negative.binomial(theta=0.01049737))
+```
+
+```{r}
+model1 <- glmer(FM ~ group + (1 | stadium), data = stadia, family=negative.binomial(theta=0.1573045))
+model2 <- glmer(VR ~ group + (1 | stadium), data = stadia, family=negative.binomial(theta=0.02799419))
+model3 <- glmer(VS ~ group + (1 | stadium), data = stadia, family=negative.binomial(theta=0.01049737))
+```
+
+```{r}
+# Calculate ICC for each model using specified theta values
+icc_calculation <- function(model, theta) {
+  variance_stadium <- as.numeric(VarCorr(model)$stadium[1,1])  # Correct indexing for variance component
+  residual_variance <- theta^2  # Using the square of theta as the residual variance estimate
+  
+  icc_value <- variance_stadium / (variance_stadium + residual_variance)
+  return(icc_value)
+}
+
+# Now calculate ICC for each model using the specified theta values
+icc_model1 <- icc_calculation(model1, 0.1573045)
+icc_model2 <- icc_calculation(model2, 0.02799419)
+icc_model3 <- icc_calculation(model3, 0.01049737)
+
+# Print the ICC values
+print(paste("ICC for Model 1:", icc_model1))
+print(paste("ICC for Model 2:", icc_model2))
+print(paste("ICC for Model 3:", icc_model3))
+```
+
+
+
+================================================================================
+================================================================================
+
+# Observations
+```{r}
+obs.treat <- subset(stadia,stadia$stadium=="AAS" | stadia$stadium=="STAD")
+
+obs.sum <- obs.treat %>%
+  group_by(Concession, match) %>%
+  summarise(
+    sum.FM = sum(FM),
+    sum.VR = sum(VR),
+    sum.VS = sum(VS),
+    sum.cold.items = sum(healthy.cold),
+    attendance = first(attendance),
+    med.time = median(trans.hour),
+    sum.amount.paid = sum(amount.paid),
+    n.trans = n(),  # Count of transactions per group
+    avg.amount.paid = sum.amount.paid / n.trans,  # Average calculation
+    .groups = 'drop'  # Drop grouping structure after summarisation
+  )
+
+write.xlsx(obs.sum, file = "sum_observations.xlsx")
+```
+
+```{r}
+obs <- read_excel("observations_25Nov2024.xlsx")
+sum.obs <- read_excel("sum_observations.xlsx")
+```
+
+```{r}
+obs <- obs %>%
+  left_join(sum.obs %>% dplyr::select(Concession, match, sum.FM, sum.VR, sum.VS, sum.cold.items, attendance, med.time, avg.amount.paid), 
+            by = c("Concession", "match"))
+```
+
+## Model Assumptions
+```{r}
+poisson.obs <- glm(sum.FM ~ looked, data = obs, family = poisson)
+dispersiontest(poisson.obs)
+```
+
+## Simple Models
+```{r}
+summary(glm.nb(sum.FM ~ looked, data = obs))
+summary(glm.nb(sum.FM ~ pointed, data = obs))
+summary(glm.nb(sum.FM ~ used, data = obs))
+summary(glm.nb(sum.FM ~ est.observed, data = obs))
+
+summary(glm.nb(sum.VR ~ looked, data = obs))
+summary(glm.nb(sum.VR ~ pointed, data = obs))
+summary(glm.nb(sum.VR ~ used, data = obs))
+summary(glm.nb(sum.VR ~ est.observed, data = obs))
+
+summary(glm.nb(sum.VS ~ looked, data = obs))
+summary(glm.nb(sum.VS ~ pointed, data = obs))
+summary(glm.nb(sum.VS ~ used, data = obs))
+summary(glm.nb(sum.VS ~ est.observed, data = obs))
+
+summary(glm.nb(sum.cold.items ~ looked, data = obs))
+summary(glm.nb(sum.cold.items ~ pointed, data = obs))
+summary(glm.nb(sum.cold.items ~ used, data = obs))
+summary(glm.nb(sum.cold.items ~ est.observed, data = obs))
+```
+
+## Multilevel Models: Raw counts
+### Fatayers
+```{r}
+FM_mean <- mean(obs$sum.FM)
+FM_var <- var(obs$sum.FM)
+theta_calculated <- (FM_mean^2) / (FM_var - FM_mean)
+theta_calculated
+```
+
+```{r,warning=FALSE}
+looked.FM <- glmer(sum.FM ~ looked + (1 | stadium) + time + I(attendance/1000), data = obs,family=negative.binomial(theta=0.8539713))
+pointed.FM <- glmer(sum.FM ~ pointed + (1 | stadium) + time + I(attendance/1000), data = obs,family=negative.binomial(theta=0.8539713))
+used.FM <- glmer(sum.FM ~ used + (1 | stadium) + time + I(attendance/1000), data = obs,family=negative.binomial(theta=0.8539713))
+
+stargazer(looked.FM,pointed.FM,used.FM,title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+### Veggie Rolls
+```{r}
+VR_mean <- mean(obs$sum.VR)
+VR_var <- var(obs$sum.VR)
+theta_calculated <- (VR_mean^2) / (VR_var - VR_mean)
+theta_calculated
+```
+
+```{r,warning=FALSE}
+looked.VR <- glmer(sum.VR ~ looked + (1 | stadium) + time + I(attendance/1000), data = obs,family=negative.binomial(theta=0.3202512))
+pointed.VR <- glmer(sum.VR ~ pointed + (1 | stadium) + time + I(attendance/1000), data = obs,family=negative.binomial(theta=0.3202512))
+used.VR <- glmer(sum.VR ~ used + (1 | stadium) + time + I(attendance/1000), data = obs,family=negative.binomial(theta=0.3202512))
+
+stargazer(looked.VR,pointed.VR,used.VR,title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+### Veggie Sticks
+```{r}
+VS_mean <- mean(obs$sum.VS)
+VS_var <- var(obs$sum.VS)
+theta_calculated <- (VS_mean^2) / (VS_var - VS_mean)
+theta_calculated
+```
+
+```{r, warning=FALSE}
+looked.VS <- glmer(sum.VS ~ looked + (1 | stadium) + time + I(attendance/1000), data = obs,family=negative.binomial(theta=0.311365))
+pointed.VS <- glmer(sum.VS ~ pointed + (1 | stadium) + time + I(attendance/1000), data = obs,family=negative.binomial(theta=0.311365))
+used.VS <- glmer(sum.VS ~ used + (1 | stadium) + time + I(attendance/1000), data = obs,family=negative.binomial(theta=0.311365))
+
+stargazer(looked.VS,pointed.VS,used.VS,title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+### Cold Items
+```{r}
+cold_mean <- mean(obs$sum.cold.items)
+cold_var <- var(obs$sum.cold.items)
+theta_calculated <- (cold_mean^2) / (cold_var - cold_mean)
+theta_calculated
+```
+
+```{r,warning=FALSE}
+looked.cold <- glmer(sum.cold.items ~ looked + (1 | stadium) + time + I(attendance/1000), data = obs,family=negative.binomial(theta=0.3504259))
+pointed.cold <- glmer(sum.cold.items ~ pointed + (1 | stadium) + time + I(attendance/1000), data = obs,family=negative.binomial(theta=0.3504259))
+used.cold <- glmer(sum.cold.items ~ used + (1 | stadium) + time + I(attendance/1000), data = obs,family=negative.binomial(theta=0.3504259))
+
+stargazer(looked.cold,pointed.cold,used.cold,title="Results", align=TRUE,type="text",ci=TRUE)
+```
+
+## Full Models
+```{r, warning=false}
+obs <- obs %>% 
+  mutate(med.time=as.factor(med.time))
+
+full.obs.FM <- glmer(sum.FM ~ looked + pointed + used + med.time + avg.amount.paid + I(attendance/1000) + stadium + (1 | match), data = obs,family=negative.binomial(theta=0.8539713))
+
+full.obs.VR <- glmer(sum.VR ~ looked + pointed + used + med.time + avg.amount.paid + I(attendance/1000) + stadium + (1 | match), data = obs,family=negative.binomial(theta=0.3202512))
+
+full.obs.VS <- glmer(sum.VS ~ looked + pointed + used + med.time + avg.amount.paid + I(attendance/1000) + stadium + (1 | match), data = obs,family=negative.binomial(theta=0.311365))
+
+full.obs.cold <- glmer(sum.cold.items ~ looked + pointed + used + med.time + avg.amount.paid + I(attendance/1000) + stadium + (1 | match), data = obs,family=negative.binomial(theta=0.3504259))
+
+stargazer(full.obs.VS,full.obs.VR,full.obs.cold,full.obs.FM,title="Results", align=TRUE,type="text",ci=TRUE)
+
+full.obs.FM.summ <- summ(full.obs.FM, 
+                      confint = TRUE,  
+                      digits = 3)   
+
+full.obs.VR.summ <- summ(full.obs.VR, 
+                      confint = TRUE,  
+                      digits = 3)  
+
+full.obs.VS.summ <- summ(full.obs.VS, 
+                      confint = TRUE,  
+                      digits = 3)  
+
+full.obs.cold.summ <- summ(full.obs.cold, 
+                      confint = TRUE,  
+                      digits = 3)   
+
+coef_names <- c("Stadium 974" = "stadiumstad", "Looked" = "looked","Pointed" = "pointed","Used" = "used","12.30 pm" = "med.time12.5","1 pm" = "med.time13","6 pm" = "med.time18","7 pm" = "med.time19","9 pm" = "med.time21","9.30 pm" = "med.time21.5", "10 pm" = "med.time22","Average Amount Paid" = "avg.amount.paid","Public Attendance per 1000" = "I(attendance/1000)", "Constant" = "(Intercept)")
+tables <- export_summs(full.obs.VS.summ, full.obs.VR.summ, full.obs.cold.summ, full.obs.FM.summ, robust = "HC3", coefs = coef_names, results = 'asis')
+
+summary_obs <- capture.output(tables)
+writeLines(summary_obs, "observations.txt")
+```
+
